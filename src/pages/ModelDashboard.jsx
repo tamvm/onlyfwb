@@ -1,0 +1,98 @@
+
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import AccountCard from "../components/model/AccountCard";
+import WeeklySnapshotCard from "../components/model/WeeklySnapshotCard";
+import NotesCard from "../components/model/NotesCard";
+import FeedbackCard from "../components/model/FeedbackCard";
+import WeeklyUpdateCard from "../components/model/WeeklyUpdateCard";
+import AIAssistantCard from "../components/model/AIAssistantCard";
+import ModelNotifications from "../components/model/ModelNotifications";
+
+export default function ModelDashboard() {
+  const [user, setUser] = useState(null);
+  const [model, setModel] = useState(null);
+
+  useEffect(() => {
+    loadUserAndModel();
+  }, []);
+
+  const loadUserAndModel = async () => {
+    const currentUser = await base44.auth.me();
+    setUser(currentUser);
+    
+    const models = await base44.entities.Model.filter({ user_id: currentUser.id });
+    if (models.length > 0) {
+      setModel(models[0]);
+    }
+  };
+
+  const { data: metrics } = useQuery({
+    queryKey: ["metrics", model?.id],
+    queryFn: async () => {
+      const allMetrics = await base44.entities.MetricsWeekly.filter({ model_id: model.id });
+      return allMetrics.sort((a, b) => new Date(b.week_start) - new Date(a.week_start))[0];
+    },
+    enabled: !!model,
+    initialData: null
+  });
+
+  const { data: notes } = useQuery({
+    queryKey: ["notes", model?.id],
+    queryFn: () => base44.entities.Note.filter({ model_id: model.id, visibility: "shared" }),
+    enabled: !!model,
+    initialData: []
+  });
+
+  if (!user || !model) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[--primary]" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[--background] p-4 md:p-8">
+      <div className="max-w-7xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-[--text-primary] mb-2">
+            Welcome back, {model.display_name}
+          </h1>
+          <p className="text-[--text-secondary]">Here's your latest overview</p>
+        </div>
+
+        <div className="space-y-6">
+          {/* Top Row - Account on left, Snapshot + Update stacked on right */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Your Account - full height, full width */}
+            <div className="w-full">
+              <AccountCard model={model} user={user} />
+            </div>
+            
+            {/* Weekly Snapshot + Weekly Update stacked - equal heights */}
+            <div className="grid grid-rows-2 gap-6">
+              <WeeklySnapshotCard metrics={metrics} />
+              <WeeklyUpdateCard modelId={model.id} />
+            </div>
+          </div>
+
+          {/* Bottom Section - Everything else */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <NotesCard notes={notes} modelId={model.id} isAdminView={false} />
+            <FeedbackCard modelId={model.id} />
+            <ModelNotifications modelId={model.id} />
+          </div>
+
+          {/* AI Assistant */}
+          {model.ai_assistant_enabled && (
+            <div>
+              <AIAssistantCard metrics={metrics} />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
