@@ -41,15 +41,19 @@ export default function Login() {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
+        options: {
+          emailRedirectTo: window.location.origin
+        }
       });
 
       if (error) throw error;
 
       if (data.user && !data.user.email_confirmed_at) {
-        setError('Please check your email and click the confirmation link.');
+        // For local development, we'll show instructions to confirm manually
+        setError('Account created! Please go to your Supabase Dashboard → Authentication → Users, find your user, and toggle "Email Confirmed" to confirmed. Then refresh this page and try logging in.');
       } else {
         // AuthWrapper will automatically detect the auth state change and show the main app
-        // No need to navigate manually
+        setError('Account created and confirmed! You can now sign in.');
       }
     } catch (error) {
       setError(error.message);

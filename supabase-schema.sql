@@ -234,6 +234,7 @@ ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 -- Profiles: Users can see and update their own profile
 CREATE POLICY "Users can view own profile" ON public.profiles FOR SELECT USING (auth.uid() = id);
 CREATE POLICY "Users can update own profile" ON public.profiles FOR UPDATE USING (auth.uid() = id);
+CREATE POLICY "Users can insert own profile" ON public.profiles FOR INSERT WITH CHECK (auth.uid() = id);
 
 -- Models: Users can see their own models, admins can see all
 CREATE POLICY "Users can view own models" ON public.models FOR SELECT USING (auth.uid() = user_id OR EXISTS (
