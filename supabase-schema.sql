@@ -277,5 +277,179 @@ USING (EXISTS (
   SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'
 ));
 
+-- Schedule items policies
+CREATE POLICY "Users can view schedule items" ON public.schedule_items
+FOR SELECT
+USING (
+  -- Models can see their own schedule items
+  model_id IN (SELECT id FROM public.models WHERE user_id = auth.uid())
+  OR
+  -- Admins can see all schedule items
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'owner'))
+);
+
+CREATE POLICY "Admins can create schedule items" ON public.schedule_items
+FOR INSERT
+WITH CHECK (
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'owner'))
+);
+
+CREATE POLICY "Admins can update schedule items" ON public.schedule_items
+FOR UPDATE
+USING (
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'owner'))
+);
+
+CREATE POLICY "Admins can delete schedule items" ON public.schedule_items
+FOR DELETE
+USING (
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'owner'))
+);
+
+-- Notifications policies
+CREATE POLICY "Users can view their own notifications" ON public.notifications
+FOR SELECT
+USING (
+  -- Models can see their own notifications
+  model_id IN (SELECT id FROM public.models WHERE user_id = auth.uid())
+  OR
+  -- Admins can see all notifications
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'owner'))
+);
+
+CREATE POLICY "Admins can create notifications" ON public.notifications
+FOR INSERT
+WITH CHECK (
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'owner'))
+);
+
+CREATE POLICY "Users can update their own notifications" ON public.notifications
+FOR UPDATE
+USING (
+  -- Models can update their own notifications (mark as read)
+  model_id IN (SELECT id FROM public.models WHERE user_id = auth.uid())
+  OR
+  -- Admins can update all notifications
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'owner'))
+);
+
+CREATE POLICY "Admins can delete notifications" ON public.notifications
+FOR DELETE
+USING (
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'owner'))
+);
+
 -- Insert default agency
 INSERT INTO public.agencies (name, accent_hex) VALUES ('ONLYFWB', '#8b5cf6');
+
+-- Sample data insertion instructions:
+-- 1. First, create user accounts through Supabase Auth (signup with admin@demo.com and model@demo.com)
+-- 2. Find the actual user IDs in Authentication > Users in Supabase dashboard
+-- 3. Replace the placeholder IDs below with the real user IDs
+-- 4. Run this script to populate sample data
+
+-- NOTE: Uncomment and update the sections below with real user IDs after creating accounts
+
+-- Sample resources for models (can be inserted immediately)
+INSERT INTO public.resources (title, description, link_url, category) VALUES
+('Content Creation Best Practices', 'Complete guide on creating engaging content for OnlyFans platform', 'https://docs.onlyfwb.com/content-guide', 'guide'),
+('Photography Lighting Setup', 'Professional lighting techniques for amateur photographers', 'https://docs.onlyfwb.com/lighting', 'tutorial'),
+('Tax Guide for Content Creators', 'Essential tax information and deductions for independent creators', 'https://docs.onlyfwb.com/taxes', 'legal'),
+('Social Media Marketing Strategies', 'How to grow your following across all platforms', 'https://docs.onlyfwb.com/marketing', 'marketing');
+
+-- Sample viral videos (can be inserted immediately)
+INSERT INTO public.viral_videos (title, description, video_url, thumbnail_url, platform, tags) VALUES
+('Morning Routine That Changed Everything', 'My 5AM morning routine that boosted my productivity and confidence', 'https://www.tiktok.com/@example/video/123', 'https://example.com/thumbs/morning-routine.jpg', 'tiktok', ARRAY['morning', 'routine', 'productivity', 'selfcare']),
+('Behind the Scenes: Content Day', 'What really goes into planning and shooting content for the week', 'https://www.instagram.com/p/example123/', 'https://example.com/thumbs/bts-content.jpg', 'instagram', ARRAY['bts', 'content', 'planning', 'creator']),
+('Quick Confidence Boost Tips', '3 simple tricks to feel more confident on camera', 'https://www.tiktok.com/@example/video/456', 'https://example.com/thumbs/confidence.jpg', 'tiktok', ARRAY['confidence', 'tips', 'camera', 'creator']),
+('Fashion Haul: Creator Essentials', 'Outfits that work perfect for content creation', 'https://www.instagram.com/p/example456/', 'https://example.com/thumbs/fashion-haul.jpg', 'instagram', ARRAY['fashion', 'haul', 'outfits', 'style']);
+
+-- Sample data with real user IDs
+-- admin@demo.com: 732b1a90-1b8b-4213-92f1-12abcfbfe9f5
+-- model@demo.com: 0a4e7cf4-4157-4cf2-97cc-76642c3167d9
+
+-- Confirm email addresses for demo users
+UPDATE auth.users SET email_confirmed_at = NOW() WHERE email IN ('admin@demo.com', 'model@demo.com');
+
+-- First, create profiles for the authenticated users
+INSERT INTO public.profiles (id, email, role, is_active) VALUES
+('732b1a90-1b8b-4213-92f1-12abcfbfe9f5', 'admin@demo.com', 'admin', true),
+('0a4e7cf4-4157-4cf2-97cc-76642c3167d9', 'model@demo.com', 'model', true)
+ON CONFLICT (id) DO UPDATE SET
+  role = EXCLUDED.role,
+  email = EXCLUDED.email;
+
+-- Sample models with real user IDs
+INSERT INTO public.models (user_id, display_name, bio, onlyfans_username, instagram_username, rate_per_hour, is_active) VALUES
+('0a4e7cf4-4157-4cf2-97cc-76642c3167d9', 'Sophia Rose', 'Content creator specializing in lifestyle and fashion. Available for custom content and live sessions.', 'sophiarose_of', 'sophia.rose.model', 150.00, true),
+('732b1a90-1b8b-4213-92f1-12abcfbfe9f5', 'Luna Star', 'Professional model with 5+ years experience. Expert in photo shoots and brand collaborations.', 'lunastar_vip', 'luna.star.official', 200.00, true),
+('732b1a90-1b8b-4213-92f1-12abcfbfe9f5', 'Maya Belle', 'Rising star in content creation. Specializes in creative content and fan engagement.', 'mayabelle_exclusive', 'maya.belle.content', 120.00, true);
+
+-- Sample weekly metrics for the models (using model names to identify them)
+-- First, let's get the model IDs and insert metrics
+WITH model_ids AS (
+  SELECT id, display_name FROM public.models
+)
+INSERT INTO public.metrics_weekly (model_id, week_start, revenue, subscribers, posts, likes, comments, messages)
+SELECT
+  m.id,
+  week_start,
+  revenue,
+  subscribers,
+  posts,
+  likes,
+  comments,
+  messages
+FROM model_ids m
+CROSS JOIN (
+  VALUES
+    -- Sophia Rose metrics (last 4 weeks)
+    ('Sophia Rose', '2024-10-07'::date, 2450.00, 156, 12, 2340, 458, 89),
+    ('Sophia Rose', '2024-10-14'::date, 2890.50, 168, 15, 2890, 512, 102),
+    ('Sophia Rose', '2024-10-21'::date, 3120.75, 179, 13, 3150, 601, 95),
+    ('Sophia Rose', '2024-10-28'::date, 2750.25, 182, 11, 2890, 543, 87),
+    -- Luna Star metrics (last 4 weeks)
+    ('Luna Star', '2024-10-07'::date, 4250.00, 234, 18, 4560, 789, 145),
+    ('Luna Star', '2024-10-14'::date, 4890.75, 248, 20, 5120, 856, 162),
+    ('Luna Star', '2024-10-21'::date, 5120.50, 261, 16, 4890, 734, 139),
+    ('Luna Star', '2024-10-28'::date, 4675.25, 267, 14, 4320, 698, 128),
+    -- Maya Belle metrics (last 4 weeks)
+    ('Maya Belle', '2024-10-07'::date, 1890.00, 98, 14, 1560, 287, 67),
+    ('Maya Belle', '2024-10-14'::date, 2340.25, 112, 17, 2890, 398, 82),
+    ('Maya Belle', '2024-10-21'::date, 2750.75, 125, 19, 3450, 456, 94),
+    ('Maya Belle', '2024-10-28'::date, 2980.50, 134, 16, 3120, 412, 89)
+) AS metrics_data(model_name, week_start, revenue, subscribers, posts, likes, comments, messages)
+WHERE m.display_name = metrics_data.model_name;
+
+-- Sample schedule items for models
+WITH model_ids AS (
+  SELECT id, display_name FROM public.models
+)
+INSERT INTO public.schedule_items (model_id, title, description, scheduled_date, start_time, end_time, type, status, created_by)
+SELECT
+  m.id,
+  title,
+  description,
+  scheduled_date,
+  start_time,
+  end_time,
+  type,
+  status,
+  '732b1a90-1b8b-4213-92f1-12abcfbfe9f5' -- admin user as creator
+FROM model_ids m
+CROSS JOIN (
+  VALUES
+    -- Sophia Rose schedule
+    ('Sophia Rose', 'Morning Yoga Content Shoot', 'Film yoga routine videos for wellness series', '2025-10-15'::date, '08:00'::time, '10:00'::time, 'content', 'pending'),
+    ('Sophia Rose', 'Brand Collaboration Call', 'Discussion with fitness brand about partnership', '2025-10-20'::date, '14:00'::time, '15:00'::time, 'call', 'pending'),
+    ('Sophia Rose', 'Fashion Photoshoot', 'Fall collection content for OnlyFans', '2025-10-25'::date, '10:00'::time, '14:00'::time, 'content', 'pending'),
+    -- Luna Star schedule
+    ('Luna Star', 'Live Stream Session', 'Interactive Q&A with subscribers', '2025-10-18'::date, '19:00'::time, '21:00'::time, 'content', 'pending'),
+    ('Luna Star', 'Admin Check-in Meeting', 'Weekly performance review and planning', '2025-11-05'::date, '11:00'::time, '12:00'::time, 'meeting', 'pending'),
+    ('Luna Star', 'Content Planning Session', 'Plan next weeks content calendar', '2025-11-12'::date, '13:00'::time, '15:00'::time, 'meeting', 'pending'),
+    -- Maya Belle schedule
+    ('Maya Belle', 'TikTok Content Creation', 'Batch create viral TikTok videos', '2025-10-22'::date, '16:00'::time, '18:00'::time, 'content', 'pending'),
+    ('Maya Belle', 'Subscriber Call', 'Private video call with premium subscriber', '2025-11-08'::date, '20:00'::time, '21:00'::time, 'call', 'pending'),
+    ('Maya Belle', 'Social Media Strategy Meeting', 'Plan cross-platform content strategy', '2025-11-15'::date, '10:00'::time, '11:30'::time, 'meeting', 'pending')
+) AS schedule_data(model_name, title, description, scheduled_date, start_time, end_time, type, status)
+WHERE m.display_name = schedule_data.model_name;

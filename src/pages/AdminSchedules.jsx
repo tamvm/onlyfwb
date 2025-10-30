@@ -54,11 +54,11 @@ export default function AdminSchedules() {
           
           if (model) {
             await base44.entities.ScheduleItem.create({
-              date: format(data.date, "yyyy-MM-dd"),
+              scheduled_date: format(data.date, "yyyy-MM-dd"),
               title: data.title,
               description: data.description,
               model_id: model.id,
-              created_by_user_id: currentUser.id
+              created_by: currentUser.id
             });
             
             // Notify the model
@@ -72,17 +72,17 @@ export default function AdminSchedules() {
           }
         }
       } else {
-        // Create for all models
+        // Create one schedule item for all models
+        await base44.entities.ScheduleItem.create({
+          scheduled_date: format(data.date, "yyyy-MM-dd"),
+          title: data.title,
+          description: data.description,
+          model_id: null, // null means for all
+          created_by: currentUser.id
+        });
+
+        // Notify all models
         for (const model of models) {
-          await base44.entities.ScheduleItem.create({
-            date: format(data.date, "yyyy-MM-dd"),
-            title: data.title,
-            description: data.description,
-            model_id: null, // null means for all
-            created_by_user_id: currentUser.id
-          });
-          
-          // Notify all models
           await base44.entities.Notification.create({
             model_id: model.id,
             type: "admin_response",
@@ -130,8 +130,8 @@ export default function AdminSchedules() {
   };
 
   const getItemsForDate = (date) => {
-    return scheduleItems.filter(item => 
-      isSameDay(new Date(item.date), date)
+    return scheduleItems.filter(item =>
+      isSameDay(new Date(item.scheduled_date), date)
     );
   };
 
@@ -261,7 +261,7 @@ export default function AdminSchedules() {
                         </div>
                         <p className="text-sm text-[--text-secondary] mb-2">{item.description}</p>
                         <p className="text-xs text-[--text-secondary]">
-                          {format(new Date(item.date), "dd MMM yyyy")}
+                          {format(new Date(item.scheduled_date), "dd MMM yyyy")}
                         </p>
                       </div>
                       <Button
