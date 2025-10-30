@@ -1,8 +1,8 @@
-import { createClient } from '@base44/sdk';
-// import { getAccessToken } from '@base44/sdk/utils/auth-utils';
+import { localClient } from './localClient';
 
-// Create a client with authentication required
-export const base44 = createClient({
-  appId: "68f856c3e0bbe2e63f5e58d4", 
-  requiresAuth: true // Ensure authentication is required for all operations
-});
+const appMode = import.meta.env.VITE_APP_MODE || 'local';
+
+// Always use local client for now
+// To re-enable Base44, reinstall @base44/sdk and update this logic
+console.log('🏠 Running in LOCAL mode with Supabase backend');
+export const base44 = localClient;

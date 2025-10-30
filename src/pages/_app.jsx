@@ -1,6 +1,6 @@
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import Layout from "@/Layout";
+import Layout from "@/pages/Layout";
 
 const queryClient = new QueryClient({
   defaultOptions: {
