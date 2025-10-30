@@ -11,42 +11,50 @@ export default function ModelResources() {
   const navigate = useNavigate();
   const [model, setModel] = useState(null);
   const [isAdminView, setIsAdminView] = useState(false);
+  const [modelLoading, setModelLoading] = useState(true);
 
   useEffect(() => {
     loadModel();
   }, []);
 
   const loadModel = async () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const modelId = urlParams.get('model_id');
-    
-    if (modelId) {
-      setIsAdminView(true);
-      const allModels = await base44.entities.Model.list();
-      const modelData = allModels.find(m => m.id === modelId);
-      if (modelData) {
-        setModel(modelData);
-        
-        window.dispatchEvent(new CustomEvent('layoutPropsChange', { 
-          detail: {
-            viewingModelDashboard: true,
-            modelName: modelData.display_name,
-            modelId: modelData.id
-          }
-        }));
+    try {
+      setModelLoading(true);
+      const urlParams = new URLSearchParams(window.location.search);
+      const modelId = urlParams.get('model_id');
+
+      if (modelId) {
+        setIsAdminView(true);
+        const allModels = await base44.entities.Model.list();
+        const modelData = allModels.find(m => m.id === modelId);
+        if (modelData) {
+          setModel(modelData);
+
+          window.dispatchEvent(new CustomEvent('layoutPropsChange', {
+            detail: {
+              viewingModelDashboard: true,
+              modelName: modelData.display_name,
+              modelId: modelData.id
+            }
+          }));
+        }
+      } else {
+        const user = await base44.auth.me();
+        const models = await base44.entities.Model.filter({ user_id: user.id });
+        if (models.length > 0) {
+          setModel(models[0]);
+        }
       }
-    } else {
-      const user = await base44.auth.me();
-      const models = await base44.entities.Model.filter({ user_id: user.id });
-      if (models.length > 0) {
-        setModel(models[0]);
-      }
+    } catch (error) {
+      console.error('Error loading model:', error);
+    } finally {
+      setModelLoading(false);
     }
   };
 
   const { data: resources, isLoading } = useQuery({
     queryKey: ["resources"],
-    queryFn: () => base44.entities.Resource.filter({ visibility: "all_models" }, "-created_date"),
+    queryFn: () => base44.entities.Resource.filter({ visibility: "all_models" }, "-created_at"),
     initialData: []
   });
 
@@ -72,7 +80,7 @@ export default function ModelResources() {
     navigate(createPageUrl('AdminModels'));
   };
 
-  if (!model || isLoading) {
+  if (modelLoading || isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[--primary]" />

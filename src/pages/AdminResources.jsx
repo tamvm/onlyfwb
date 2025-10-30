@@ -41,7 +41,7 @@ export default function AdminResources() {
 
   const { data: resources, isLoading } = useQuery({
     queryKey: ["resources"],
-    queryFn: () => base44.entities.Resource.list("-created_date"),
+    queryFn: () => base44.entities.Resource.list("-created_at"),
     initialData: []
   });
 

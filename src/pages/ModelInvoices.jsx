@@ -13,37 +13,45 @@ export default function ModelInvoices() {
   const navigate = useNavigate();
   const [model, setModel] = useState(null);
   const [isAdminView, setIsAdminView] = useState(false);
+  const [modelLoading, setModelLoading] = useState(true);
 
   useEffect(() => {
     loadModel();
   }, []);
 
   const loadModel = async () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const modelId = urlParams.get('model_id');
-    
-    if (modelId) {
-      setIsAdminView(true);
-      const allModels = await base44.entities.Model.list();
-      const modelData = allModels.find(m => m.id === modelId);
-      if (modelData) {
-        setModel(modelData);
-        
-        // Update layout
-        window.dispatchEvent(new CustomEvent('layoutPropsChange', { 
-          detail: {
-            viewingModelDashboard: true,
-            modelName: modelData.display_name,
-            modelId: modelData.id
-          }
-        }));
+    try {
+      setModelLoading(true);
+      const urlParams = new URLSearchParams(window.location.search);
+      const modelId = urlParams.get('model_id');
+
+      if (modelId) {
+        setIsAdminView(true);
+        const allModels = await base44.entities.Model.list();
+        const modelData = allModels.find(m => m.id === modelId);
+        if (modelData) {
+          setModel(modelData);
+
+          // Update layout
+          window.dispatchEvent(new CustomEvent('layoutPropsChange', {
+            detail: {
+              viewingModelDashboard: true,
+              modelName: modelData.display_name,
+              modelId: modelData.id
+            }
+          }));
+        }
+      } else {
+        const user = await base44.auth.me();
+        const models = await base44.entities.Model.filter({ user_id: user.id });
+        if (models.length > 0) {
+          setModel(models[0]);
+        }
       }
-    } else {
-      const user = await base44.auth.me();
-      const models = await base44.entities.Model.filter({ user_id: user.id });
-      if (models.length > 0) {
-        setModel(models[0]);
-      }
+    } catch (error) {
+      console.error('Error loading model:', error);
+    } finally {
+      setModelLoading(false);
     }
   };
 
@@ -78,7 +86,7 @@ export default function ModelInvoices() {
     navigate(createPageUrl('AdminModels'));
   };
 
-  if (!model) {
+  if (modelLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[--primary]" />

@@ -122,7 +122,7 @@ export default function AdminModels() {
           const currentUser = await base44.auth.me();
           const docData = {
             model_id: model.id,
-            kind: "contract",
+            category: "contract",
             title: "Contract Document",
             file_url: file_url,
             uploaded_by_user_id: currentUser.id
@@ -206,7 +206,7 @@ ${agencyName} Team`
           // Check if contract already exists
           const existingDocs = await base44.entities.Document.filter({
             model_id: id,
-            kind: "contract"
+            category: "contract"
           });
           
           if (existingDocs.length > 0) {
@@ -226,7 +226,7 @@ ${agencyName} Team`
             // Create new contract document
             const docData = {
               model_id: id,
-              kind: "contract",
+              category: "contract",
               title: "Contract Document",
               file_url: file_url,
               uploaded_by_user_id: currentUser.id

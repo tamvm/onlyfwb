@@ -58,7 +58,7 @@ export default function AccountCard({ model, user }) {
     try {
       const docs = await base44.entities.Document.filter({
         model_id: model.id,
-        kind: "contract"
+        category: "contract"
       });
       if (docs.length > 0) {
         setContract(docs[0]);

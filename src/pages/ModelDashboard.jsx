@@ -13,18 +13,26 @@ import ModelNotifications from "../components/model/ModelNotifications";
 export default function ModelDashboard() {
   const [user, setUser] = useState(null);
   const [model, setModel] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     loadUserAndModel();
   }, []);
 
   const loadUserAndModel = async () => {
-    const currentUser = await base44.auth.me();
-    setUser(currentUser);
-    
-    const models = await base44.entities.Model.filter({ user_id: currentUser.id });
-    if (models.length > 0) {
-      setModel(models[0]);
+    try {
+      setLoading(true);
+      const currentUser = await base44.auth.me();
+      setUser(currentUser);
+
+      const models = await base44.entities.Model.filter({ user_id: currentUser.id });
+      if (models.length > 0) {
+        setModel(models[0]);
+      }
+    } catch (error) {
+      console.error('Error loading user and model:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -32,6 +40,9 @@ export default function ModelDashboard() {
     queryKey: ["metrics", model?.id],
     queryFn: async () => {
       const allMetrics = await base44.entities.MetricsWeekly.filter({ model_id: model.id });
+      if (allMetrics.length === 0) {
+        return null;
+      }
       return allMetrics.sort((a, b) => new Date(b.week_start) - new Date(a.week_start))[0];
     },
     enabled: !!model,
@@ -45,10 +56,30 @@ export default function ModelDashboard() {
     initialData: []
   });
 
-  if (!user || !model) {
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[--primary]" />
+      </div>
+    );
+  }
+
+  // Show message when no model exists for the user
+  if (!model) {
+    return (
+      <div className="min-h-screen bg-[--background] p-4 md:p-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex items-center justify-center min-h-[60vh]">
+            <div className="text-center">
+              <h1 className="text-3xl font-bold text-[--text-primary] mb-4">
+                Welcome back!
+              </h1>
+              <p className="text-[--text-secondary] mb-6">
+                No model profile found. Please contact your administrator to set up your profile.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

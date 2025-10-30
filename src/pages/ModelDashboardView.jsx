@@ -18,38 +18,46 @@ export default function ModelDashboardView() {
   const navigate = useNavigate();
   const [model, setModel] = useState(null);
   const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     loadModel();
   }, []);
 
   const loadModel = async () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const modelId = urlParams.get('model_id');
-    
-    if (!modelId) {
-      navigate(createPageUrl('AdminModels'));
-      return;
-    }
+    try {
+      setLoading(true);
+      const urlParams = new URLSearchParams(window.location.search);
+      const modelId = urlParams.get('model_id');
 
-    const allModels = await base44.entities.Model.list();
-    const modelData = allModels.find(m => m.id === modelId);
-    
-    if (!modelData) {
-      navigate(createPageUrl('AdminModels'));
-      return;
-    }
-
-    setModel(modelData);
-    setUser({ email: "admin@onlyfwb.com", role: "admin" });
-    
-    window.dispatchEvent(new CustomEvent('layoutPropsChange', { 
-      detail: {
-        viewingModelDashboard: true,
-        modelName: modelData.display_name,
-        modelId: modelData.id
+      if (!modelId) {
+        navigate(createPageUrl('AdminModels'));
+        return;
       }
-    }));
+
+      const allModels = await base44.entities.Model.list();
+      const modelData = allModels.find(m => m.id === modelId);
+
+      if (!modelData) {
+        navigate(createPageUrl('AdminModels'));
+        return;
+      }
+
+      setModel(modelData);
+      setUser({ email: "admin@onlyfwb.com", role: "admin" });
+
+      window.dispatchEvent(new CustomEvent('layoutPropsChange', {
+        detail: {
+          viewingModelDashboard: true,
+          modelName: modelData.display_name,
+          modelId: modelData.id
+        }
+      }));
+    } catch (error) {
+      console.error('Error loading model:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const { data: metrics } = useQuery({
@@ -80,7 +88,7 @@ export default function ModelDashboardView() {
     navigate(createPageUrl('AdminModels'));
   };
 
-  if (!model) {
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[--primary]" />
