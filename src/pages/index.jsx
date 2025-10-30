@@ -40,6 +40,8 @@ import _app from "./_app";
 
 import ModelSettings from "./ModelSettings";
 
+import RoleBasedHome from "../components/RoleBasedHome";
+
 import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
 
 const PAGES = {
@@ -108,7 +110,7 @@ function PagesContent() {
         <Layout currentPageName={currentPage}>
             <Routes>            
                 
-                    <Route path="/" element={<ModelDashboard />} />
+                    <Route path="/" element={<RoleBasedHome />} />
                 
                 
                 <Route path="/ModelDashboard" element={<ModelDashboard />} />
@@ -150,7 +152,7 @@ function PagesContent() {
                 <Route path="/_app" element={<_app />} />
                 
                 <Route path="/ModelSettings" element={<ModelSettings />} />
-                
+
             </Routes>
         </Layout>
     );

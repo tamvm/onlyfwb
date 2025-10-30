@@ -25,9 +25,22 @@ export default function ModelDashboard() {
       const currentUser = await base44.auth.me();
       setUser(currentUser);
 
-      const models = await base44.entities.Model.filter({ user_id: currentUser.id });
+      let models = await base44.entities.Model.filter({ user_id: currentUser.id });
       if (models.length > 0) {
         setModel(models[0]);
+      } else if (currentUser.role === 'model') {
+        // If user is a model but has no model record, create one automatically
+        try {
+          const newModel = await base44.entities.Model.create({
+            user_id: currentUser.id,
+            display_name: currentUser.email.split('@')[0], // Use email prefix as default name
+            bio: 'Welcome to ONLYFWB! Please update your profile.',
+            is_active: true
+          });
+          setModel(newModel);
+        } catch (createError) {
+          console.error('Error creating model record:', createError);
+        }
       }
     } catch (error) {
       console.error('Error loading user and model:', error);
