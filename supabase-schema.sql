@@ -241,7 +241,41 @@ CREATE POLICY "Users can view own models" ON public.models FOR SELECT USING (aut
   SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'owner')
 ));
 
--- Add more RLS policies as needed based on your business logic
+-- Additional model policies
+CREATE POLICY "Users can insert own models" ON public.models
+FOR INSERT
+WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can update own models" ON public.models
+FOR UPDATE
+USING (auth.uid() = user_id)
+WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Admins can manage all models" ON public.models
+FOR ALL
+USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'owner')));
+
+-- Resources policies
+CREATE POLICY "Allow read access to resources" ON public.resources
+FOR SELECT
+USING (auth.role() = 'authenticated');
+
+CREATE POLICY "Allow admins to manage resources" ON public.resources
+FOR ALL
+USING (EXISTS (
+  SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'
+));
+
+-- Viral Videos policies
+CREATE POLICY "Allow read access to viral_videos" ON public.viral_videos
+FOR SELECT
+USING (auth.role() = 'authenticated');
+
+CREATE POLICY "Allow admins to manage viral_videos" ON public.viral_videos
+FOR ALL
+USING (EXISTS (
+  SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'
+));
 
 -- Insert default agency
 INSERT INTO public.agencies (name, accent_hex) VALUES ('ONLYFWB', '#8b5cf6');
